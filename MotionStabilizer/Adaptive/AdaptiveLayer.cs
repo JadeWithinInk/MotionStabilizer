@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using MotionStabilizer.Models;
@@ -13,7 +14,7 @@ namespace MotionStabilizer.Adaptive;
 
 internal sealed class AdaptiveLayer : IDisposable
 {
-    private const int Width = 640, Height = 360;
+    internal const int Width = 640, Height = 360;
     private readonly AdaptiveTarget _target;
     private readonly MotionOverlayNativeWindow _window;
     private ID3D11Device _device = null!;
@@ -103,25 +104,56 @@ internal sealed class AdaptiveLayer : IDisposable
         return t * t * (3 - 2 * t);
     }
 
-    private void Upload(Plane plane, int edgeWidth)
+    internal static void BuildShade(Span<uint> data, int edgeWidth)
     {
-        var data = GC.AllocateUninitializedArray<uint>(Width * Height);
-        for (int y = 0; y < Height; y++)
+        double width = edgeWidth * 0.01;
+        Span<uint> horizontal = stackalloc uint[Width];
         for (int x = 0; x < Width; x++)
+            horizontal[x] = (uint)Math.Round(255 * Edge((x + 0.5) / Width, 0.5, width)) << 24;
+        for (int y = 0; y < Height; y++)
         {
-            double u = (x + 0.5) / Width, v = (y + 0.5) / Height;
-            if (edgeWidth != 0)
-                data[y * Width + x] = (uint)Math.Round(255 * Edge(u, v, edgeWidth * 0.01)) << 24;
+            var row = data.Slice(y * Width, Width);
+            uint vertical = (uint)Math.Round(255 * Edge(0.5, (y + 0.5) / Height, width)) << 24;
+            if (vertical == 0)
+                horizontal.CopyTo(row);
             else
+                for (int x = 0; x < Width; x++) row[x] = Math.Max(horizontal[x], vertical);
+        }
+    }
+
+    private void BuildDots(Span<uint> data)
+    {
+        data.Clear();
+        for (int y = 0; y < Height; y++)
+        {
+            double v = (y + 0.5) / Height;
+            double dy = v - Math.Clamp(Math.Round(v * 4), 1, 3) / 4;
+            if (Math.Abs(dy) * Height >= 1.7) continue;
+            for (int x = 0; x < Width; x++)
             {
+                double u = (x + 0.5) / Width;
                 double dx = (Math.Min(u, 1 - u) - 0.022) * _target.Width / _target.Height;
-                double dy = v - Math.Clamp(Math.Round(v * 4), 1, 3) / 4;
                 var a = (uint)Math.Round(255 * Math.Clamp(1.7 - Math.Sqrt(dx * dx + dy * dy) * Height, 0, 1));
                 data[y * Width + x] = a * 0x01010101u;
             }
         }
-        using var surface = plane.Chain.GetBuffer<ID3D11Texture2D>(0);
-        _context.UpdateSubresource<uint>(data, surface, 0, Width * 4);
+    }
+
+    private void Upload(Plane plane, int edgeWidth)
+    {
+        var buffer = ArrayPool<uint>.Shared.Rent(Width * Height);
+        try
+        {
+            var data = buffer.AsSpan(0, Width * Height);
+            if (edgeWidth != 0) BuildShade(data, edgeWidth);
+            else BuildDots(data);
+            using var surface = plane.Chain.GetBuffer<ID3D11Texture2D>(0);
+            _context.UpdateSubresource<uint>(data, surface, 0, Width * 4);
+        }
+        finally
+        {
+            ArrayPool<uint>.Shared.Return(buffer);
+        }
         plane.Chain.Present(0, PresentFlags.None).CheckError();
     }
 

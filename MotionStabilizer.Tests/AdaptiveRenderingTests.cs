@@ -6,6 +6,35 @@ namespace MotionStabilizer.Tests;
 
 public class AdaptiveRenderingTests
 {
+    [Fact]
+    public void WorkerNotifiesOnFirstSampleOrMotionAfterIdle()
+    {
+        Assert.True(MotionFeed.NeedsWake(false, 0, 0, 0.066));
+        Assert.False(MotionFeed.NeedsWake(true, 0, 0, 0.066));
+        Assert.True(MotionFeed.NeedsWake(true, 0, 0.1, 0.066));
+        Assert.False(MotionFeed.NeedsWake(true, 0.3, 0.7, 0.066));
+        Assert.True(MotionFeed.NeedsWake(true, 0.3, 0.7, 0.18));
+    }
+
+    [Fact]
+    public void CachedEdgeGradientsMatchEveryPixelAtAllWidths()
+    {
+        const int w = AdaptiveLayer.Width, h = AdaptiveLayer.Height;
+        var pixels = new uint[w * h];
+        for (int width = 5; width <= 25; width++)
+        {
+            AdaptiveLayer.BuildShade(pixels, width);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                var alpha = AdaptiveLayer.Edge((x + 0.5) / w, (y + 0.5) / h, width * 0.01);
+                uint expected = (uint)Math.Round(255 * alpha) << 24;
+                if (pixels[y * w + x] != expected)
+                    Assert.Fail($"Mismatch at {x},{y}, width {width}");
+            }
+        }
+    }
+
     [Theory]
     [InlineData(0.05)]
     [InlineData(0.10)]

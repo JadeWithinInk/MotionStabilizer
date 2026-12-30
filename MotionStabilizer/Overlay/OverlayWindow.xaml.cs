@@ -101,7 +101,6 @@ public partial class OverlayWindow : Window
             Interval = TimeSpan.FromMilliseconds(250)
         };
         _clockTimer.Tick += (_, _) => UpdateClock();
-        _clockTimer.Start();
 
         // Periodically re-assert HWND_TOPMOST — fullscreen games (e.g. Cyberpunk 2077)
         // continuously push their own window to the top, causing the WPF layered
@@ -196,6 +195,7 @@ public partial class OverlayWindow : Window
 
         OverlayCanvas.Children.Clear();
         _clockText = null;
+        if (_clockTimer != null) _clockTimer.IsEnabled = _clockConfig.IsVisible;
         bool adaptive = _overlayConfig.Shape == OverlayShape.Adaptive;
         _adaptive.Configure(_overlayConfig, App.AppConfig.TargetMonitor);
 
@@ -425,6 +425,8 @@ public partial class OverlayWindow : Window
 
     private void SetWpfSurfaceCompact(bool compact)
     {
+        if (_topmostTimer != null)
+            _topmostTimer.IsEnabled = !compact || _overlayConfig.Shape != OverlayShape.Adaptive;
         if (_isWpfSurfaceCompact == compact)
             return;
 
