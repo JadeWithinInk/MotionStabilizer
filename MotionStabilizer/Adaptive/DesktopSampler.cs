@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -16,6 +17,10 @@ internal sealed class DesktopSampler : IDisposable
 
     private ID3D11Device _device = null!;
     private ID3D11DeviceContext _context = null!;
+    private ID3D11DeviceContext3? _context3;
+    private AutoResetEvent? _completed;
+    private long _submittedAt;
+    public long SampleTime { get; private set; }
     private IDXGIOutputDuplication _duplication = null!;
     private ID3D11Texture2D _packed = null!;
     private ID3D11Texture2D _staging = null!;
@@ -24,7 +29,6 @@ internal sealed class DesktopSampler : IDisposable
     private Format _format;
     private bool _ownsFrame;
     private bool _pending;
-    public bool HasPending => _pending;
     private bool _disposed;
 
     public DesktopSampler(IntPtr monitor)
@@ -60,6 +64,8 @@ internal sealed class DesktopSampler : IDisposable
     {
         D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport,
             [FeatureLevel.Level_11_0], out _device, out _, out _context).CheckError();
+        _context3 = _context.QueryInterfaceOrNull<ID3D11DeviceContext3>();
+        if (_context3 != null) _completed = new AutoResetEvent(false);
         using var modern = output.QueryInterfaceOrNull<IDXGIOutput5>();
         if (modern != null)
         {
@@ -103,11 +109,22 @@ internal sealed class DesktopSampler : IDisposable
             using var frame = resource.QueryInterface<ID3D11Texture2D>();
             Submit(frame);
         }
-        return ready;
+        return ReadLatest(luma) || ready;
+    }
+
+    private bool ReadLatest(Span<byte> luma)
+    {
+        if (_completed == null)
+            Thread.Sleep(4);
+        else if (!_completed.WaitOne(4))
+            return TryRead(luma);
+        // Some drivers report WasStillDrawing on the first nonblocking map even after completion.
+        return TryRead(luma) || TryRead(luma);
     }
 
     private void Submit(ID3D11Texture2D frame)
     {
+        _submittedAt = Stopwatch.GetTimestamp();
         var desc = frame.Description;
         if (_format != desc.Format)
         {
@@ -120,8 +137,9 @@ internal sealed class DesktopSampler : IDisposable
             ? _device.CreateShaderResourceView(frame) : null;
         if (direct == null)
         {
-            if (_copy == null || _copy.Description.Format != desc.Format ||
-                _copy.Description.Width != desc.Width || _copy.Description.Height != desc.Height)
+            var cached = _copy?.Description ?? default;
+            if (_copy == null || cached.Format != desc.Format ||
+                cached.Width != desc.Width || cached.Height != desc.Height)
             {
                 _copyView?.Dispose();
                 _copy?.Dispose();
@@ -134,11 +152,14 @@ internal sealed class DesktopSampler : IDisposable
         _context.Dispatch(Width / 32, Height / 10, 1);
         _context.CSSetShaderResource(0, null);
         _context.CopyResource(_staging, _packed);
-        _context.Flush();
+        if (_context3 != null && _completed != null)
+        {
+            _completed.Reset();
+            _context3.Flush1(ContextType.All, _completed.SafeWaitHandle.DangerousGetHandle());
+        }
+        else _context.Flush();
         _pending = true;
     }
-
-    public bool TryReadPending(Span<byte> luma) => _pending && TryRead(luma);
 
     private bool TryRead(Span<byte> luma)
     {
@@ -149,8 +170,12 @@ internal sealed class DesktopSampler : IDisposable
         {
             int pitch = checked((int)data.RowPitch);
             var bytes = data.AsSpan(pitch * Height);
-            for (int y = 0; y < Height; y++)
-                bytes.Slice(y * pitch, Width).CopyTo(luma.Slice(y * Width, Width));
+            if (pitch == Width)
+                bytes.CopyTo(luma);
+            else
+                for (int y = 0; y < Height; y++)
+                    bytes.Slice(y * pitch, Width).CopyTo(luma.Slice(y * Width, Width));
+            SampleTime = _submittedAt;
             _pending = false;
             return true;
         }
@@ -171,8 +196,10 @@ internal sealed class DesktopSampler : IDisposable
         _copy?.Dispose();
         _staging?.Dispose();
         _packed?.Dispose();
+        _context3?.Dispose();
         _context?.Dispose();
         _device?.Dispose();
+        _completed?.Dispose();
     }
 
     private static byte[] Compile(bool hdr)

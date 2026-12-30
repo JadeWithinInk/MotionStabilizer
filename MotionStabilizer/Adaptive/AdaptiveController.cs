@@ -70,17 +70,15 @@ internal sealed class MotionFeed
             while (!_stop.IsCancellationRequested && GetForegroundWindow() == target.Window)
             {
                 long start = Stopwatch.GetTimestamp();
-                bool ready = source.TrySample(pixels);
-                if (!ready && source.HasPending && !wake.WaitOne(4))
-                    ready = source.TryReadPending(pixels);
-                if (ready)
+                if (source.TrySample(pixels))
                 {
-                    var seconds = previous == 0 ? 0.066 : Stopwatch.GetElapsedTime(previous, start).TotalSeconds;
+                    long sample = source.SampleTime;
+                    var seconds = previous == 0 ? 0.066 : Stopwatch.GetElapsedTime(previous, sample).TotalSeconds;
                     if (seconds > 0.25) flow.Reset();
                     double strength = flow.Update(pixels, seconds);
                     Volatile.Write(ref _strength, strength);
-                    Interlocked.Exchange(ref _lastFrame, start);
-                    previous = start;
+                    Interlocked.Exchange(ref _lastFrame, sample);
+                    previous = sample;
                     Ready = true;
                 }
                 if (wake.WaitOne(Math.Max(1, 66 - (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds))) break;
