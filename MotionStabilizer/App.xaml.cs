@@ -378,7 +378,7 @@ public partial class App : Application
     }
 
     // F4 cycles the overlay shapes in the same order the settings panel lists
-    // them: DotMatrix → Pole → Flag → Dome → Box → MotionDots. An explicit
+    // them: DotMatrix → Pole → Flag → Dome → Box → MotionDots → Adaptive. An explicit
     // table (instead of enum arithmetic) keeps the hotkey order and the UI
     // order from drifting apart while the serialized-by-name enum stays
     // append-only.
@@ -389,7 +389,8 @@ public partial class App : Application
         OverlayShape.Flag,
         OverlayShape.Dome,
         OverlayShape.Box,
-        OverlayShape.MotionDots
+        OverlayShape.MotionDots,
+        OverlayShape.Adaptive
     };
 
     /// <summary>Register all hotkeys from config.</summary>

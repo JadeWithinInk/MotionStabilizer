@@ -153,7 +153,7 @@ internal sealed class DirectCompositionMotionRenderer : IDisposable
 
     // ── Native windows ──
 
-    private sealed class MotionOverlayNativeWindow : System.Windows.Forms.NativeWindow, IDisposable
+    internal sealed class MotionOverlayNativeWindow : System.Windows.Forms.NativeWindow, IDisposable
     {
         public MotionOverlayNativeWindow(int x, int y, int width, int height)
         {
@@ -166,6 +166,8 @@ internal sealed class DirectCompositionMotionRenderer : IDisposable
                           WsExNoActivate | WsExNoRedirectionBitmap
             };
             CreateHandle(parameters);
+            EnsureClickThroughStyles(Handle);
+            SetLayeredWindowAttributes(Handle, 0, 255, LwaAlpha);
         }
 
         protected override void WndProc(ref System.Windows.Forms.Message message)
@@ -290,6 +292,7 @@ internal sealed class DirectCompositionMotionRenderer : IDisposable
     {
         if (!IsReady || _window == null || _visible == visible) return;
         _visible = visible;
+        SyncRawInputRegistration();
         if (visible)
         {
             DisableBackgroundThrottling();
@@ -344,7 +347,7 @@ internal sealed class DirectCompositionMotionRenderer : IDisposable
     {
         if (_rawInputWindow == null || _disposed) return;
 
-        bool wanted = _config.MotionMouseEnabled;
+        bool wanted = _visible && _config.MotionMouseEnabled;
         if (wanted == _rawInputRegistered) return;
 
         if (wanted)
@@ -723,8 +726,6 @@ internal sealed class DirectCompositionMotionRenderer : IDisposable
     private void CreateNativeWindow()
     {
         _window = new MotionOverlayNativeWindow(_screenX, _screenY, _width, _height);
-        EnsureClickThroughStyles(_window.Handle);
-        SetLayeredWindowAttributes(_window.Handle, 0, 255, LwaAlpha);
     }
 
     private void CreateGraphicsResources()

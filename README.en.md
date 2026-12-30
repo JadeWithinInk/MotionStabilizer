@@ -27,6 +27,12 @@
 
 ## ✨ Features
 
+### Adaptive vignette (this branch)
+
+Build from this branch and select Adaptive in Edge Overlay. The upstream v2.10.0 download does not include this mode. The outer 10% on each side fades to at most 20% black by default. High-speed reference dots are optional. Sampling runs when a foreground client fills a selected display, including fullscreen video. Use borderless fullscreen. Returning to a normal window or disabling the overlay stops sampling.
+
+DXGI Desktop Duplication reads the composited display, including visible notifications. The GPU reduces it to 160×90 luminance samples at about 15 Hz for local motion estimation. No images are saved or sent. The effect clears at rest and on capture failure, with automatic retries. Exclusive fullscreen, protected content and driver limitations can prevent capture or display. Sustained effects can trigger the mask and low contrast can hide motion. Compare the same scene with the overlay on and off and adjust opacity and sensitivity to taste.
+
 - **Edge Overlay** — draws reference borders at the screen edges (five shapes: Dot Matrix / Pole / Flag / Dome / Box) to provide visual stability anchors
 
 > [!TIP]

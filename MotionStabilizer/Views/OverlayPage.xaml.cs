@@ -17,9 +17,18 @@ public partial class OverlayPage : Page
     {
         InitializeComponent();
         Loaded += OnPageLoaded;
+        Unloaded += (_, _) => AdaptiveStatus.Changed -= UpdateAdaptiveStatus;
     }
 
-    private void OnPageLoaded(object sender, RoutedEventArgs e) => RefreshFromConfig();
+    private void OnPageLoaded(object sender, RoutedEventArgs e)
+    {
+        AdaptiveStatus.Changed += UpdateAdaptiveStatus;
+        UpdateAdaptiveStatus();
+        RefreshFromConfig();
+    }
+
+    private void UpdateAdaptiveStatus() =>
+        AdaptiveStatusLabel.SetResourceReference(TextBlock.TextProperty, AdaptiveStatus.Key);
 
     public void RefreshFromConfig()
     {
@@ -29,6 +38,7 @@ public partial class OverlayPage : Page
         var cfg = App.OverlayConfig;
 
         ToggleOverlay.IsChecked = cfg.IsVisible;
+        PanelAdaptiveSettings.DataContext = cfg;
 
         // Shape buttons
         UpdateShapeSelection(cfg.Shape);
@@ -148,6 +158,12 @@ public partial class OverlayPage : Page
         BtnShapeFlag.Tag = shape == OverlayShape.Flag ? "Selected" : "";
         BtnShapeMotion.Tag = shape == OverlayShape.MotionDots ? "Selected" : "";
         BtnShapeDotMatrix.Tag = shape == OverlayShape.DotMatrix ? "Selected" : "";
+        BtnShapeAdaptive.Tag = shape == OverlayShape.Adaptive ? "Selected" : "";
+
+        bool adaptive = shape == OverlayShape.Adaptive;
+        PanelAdaptiveSettings.Visibility = adaptive ? Visibility.Visible : Visibility.Collapsed;
+        PanelSizeSettings.Visibility = PanelDisplaySettings.Visibility = PanelColorSettings.Visibility =
+            adaptive ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void UpdateColorSelection(ColorPreset color)
@@ -180,6 +196,7 @@ public partial class OverlayPage : Page
         else if (sender == BtnShapeFlag) App.OverlayConfig.Shape = OverlayShape.Flag;
         else if (sender == BtnShapeMotion) App.OverlayConfig.Shape = OverlayShape.MotionDots;
         else if (sender == BtnShapeDotMatrix) App.OverlayConfig.Shape = OverlayShape.DotMatrix;
+        else if (sender == BtnShapeAdaptive) App.OverlayConfig.Shape = OverlayShape.Adaptive;
         UpdateShapeSelection(App.OverlayConfig.Shape);
         bool isMotion = App.OverlayConfig.Shape == OverlayShape.MotionDots;
         PanelMotionSettings.Visibility = isMotion ? Visibility.Visible : Visibility.Collapsed;

@@ -52,6 +52,7 @@ internal static class OsdTextBuilder
                 OverlayShape.Flag => res("Shape_Flag"),
                 OverlayShape.MotionDots => res("Shape_MotionDots"),
                 OverlayShape.DotMatrix => res("Shape_DotMatrix"),
+                OverlayShape.Adaptive => res("Shape_Adaptive"),
                 _ => res("Shape_Pole")
             }}",
             HotkeyNames.CycleCrosshairShape => $"{res("Shape")}: {crosshair.Shape switch

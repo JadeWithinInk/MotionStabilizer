@@ -54,6 +54,18 @@
     <sys:String x:Key="Shape_Diamond">Diamond</sys:String>
     <sys:String x:Key="Shape_MotionDots">Motion Dots</sys:String>
     <sys:String x:Key="Shape_DotMatrix">Dot Matrix</sys:String>
+    <sys:String x:Key="Shape_Adaptive">Adaptive</sys:String>
+    <sys:String x:Key="Adaptive_Title">Adaptive vignette</sys:String>
+    <sys:String x:Key="Adaptive_Desc">Fast motion gradually darkens the edges while the center stays clear. The effect fades as motion slows.</sys:String>
+    <sys:String x:Key="Adaptive_MaxOpacity">Max darkness</sys:String>
+    <sys:String x:Key="Adaptive_EdgeWidth">Width per edge</sys:String>
+    <sys:String x:Key="Adaptive_Sensitivity">Motion sensitivity</sys:String>
+    <sys:String x:Key="Adaptive_EdgeDots">Show side dots only during fast motion</sys:String>
+    <sys:String x:Key="Adaptive_CaptureHint">Only the display with the active fullscreen or borderless fullscreen app is sampled. Switching to the desktop or a normal window pauses sampling. DXGI frames are analyzed locally at low resolution and never saved.</sys:String>
+    <sys:String x:Key="Adaptive_Waiting">Waiting for fullscreen</sys:String>
+    <sys:String x:Key="Adaptive_Active">Analyzing motion</sys:String>
+    <sys:String x:Key="Adaptive_Unavailable">Capture unavailable. Try borderless fullscreen.</sys:String>
+    <sys:String x:Key="Adaptive_Off">Overlay off</sys:String>
 
     <!-- Display Modes -->
     <sys:String x:Key="Mode_Window">Window</sys:String>
@@ -75,7 +87,7 @@
 
     <!-- Overlay Page -->
     <sys:String x:Key="Overlay_Title">Edge Overlay</sys:String>
-    <sys:String x:Key="Overlay_Desc">Draw reference borders at screen edges to provide visual stability anchors</sys:String>
+    <sys:String x:Key="Overlay_Desc">Choose visual markers or let an adaptive vignette respond to on-screen motion.</sys:String>
     <sys:String x:Key="Overlay_HotkeyHint">Please use hotkeys to control the overlay while in-game</sys:String>
     <sys:String x:Key="Overlay_ShapeCard">Shape Selection</sys:String>
     <sys:String x:Key="Overlay_SizeCard">Size &amp; Ratio</sys:String>

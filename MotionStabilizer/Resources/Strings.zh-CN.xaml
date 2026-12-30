@@ -54,6 +54,18 @@
     <sys:String x:Key="Shape_Diamond">菱形</sys:String>
     <sys:String x:Key="Shape_MotionDots">动态圆点</sys:String>
     <sys:String x:Key="Shape_DotMatrix">静态点阵</sys:String>
+    <sys:String x:Key="Shape_Adaptive">自适应</sys:String>
+    <sys:String x:Key="Adaptive_Title">自适应暗角</sys:String>
+    <sys:String x:Key="Adaptive_Desc">画面快速移动时，边缘逐渐变暗，中央始终清晰。画面稳定后，暗角自动淡出。</sys:String>
+    <sys:String x:Key="Adaptive_MaxOpacity">最大暗度</sys:String>
+    <sys:String x:Key="Adaptive_EdgeWidth">单侧宽度</sys:String>
+    <sys:String x:Key="Adaptive_Sensitivity">运动灵敏度</sys:String>
+    <sys:String x:Key="Adaptive_EdgeDots">仅在高速移动时显示左右两侧的参考点</sys:String>
+    <sys:String x:Key="Adaptive_CaptureHint">仅分析前台全屏或无边框全屏应用所在的显示器。切回桌面或普通窗口后暂停。通过 DXGI 在本机分析低分辨率画面，不保存图像。</sys:String>
+    <sys:String x:Key="Adaptive_Waiting">等待全屏画面</sys:String>
+    <sys:String x:Key="Adaptive_Active">正在分析画面</sys:String>
+    <sys:String x:Key="Adaptive_Unavailable">暂时无法采样，请尝试无边框全屏</sys:String>
+    <sys:String x:Key="Adaptive_Off">叠加层已关闭</sys:String>
 
     <!-- Display Modes -->
     <sys:String x:Key="Mode_Window">窗口模式</sys:String>
@@ -75,7 +87,7 @@
 
     <!-- Overlay Page -->
     <sys:String x:Key="Overlay_Title">边缘叠加</sys:String>
-    <sys:String x:Key="Overlay_Desc">在屏幕边缘绘制参考框线，为大脑提供视觉稳定锚点</sys:String>
+    <sys:String x:Key="Overlay_Desc">选择视觉参考标记，或让自适应暗角跟随画面运动自动调整。</sys:String>
     <sys:String x:Key="Overlay_HotkeyHint">请在游戏中使用快捷键操控叠加层</sys:String>
     <sys:String x:Key="Overlay_ShapeCard">形状选择</sys:String>
     <sys:String x:Key="Overlay_SizeCard">尺寸与比例</sys:String>

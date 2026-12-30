@@ -28,9 +28,9 @@
             <Border Style="{StaticResource SettingsCard}">
                 <StackPanel>
                     <TextBlock Text="{DynamicResource Overlay_ShapeCard}" Style="{StaticResource CardTitle}" />
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel Margin="0,0,-8,-8">
                         <!-- Dot matrix: static N×N grid of reference dots -->
-                        <Button x:Name="BtnShapeDotMatrix" Style="{StaticResource ShapeButton}" Margin="0,0,12,0"
+                        <Button x:Name="BtnShapeDotMatrix" Style="{StaticResource ShapeButton}" Margin="0,0,8,8"
                                 Click="Shape_Click">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Fill="{StaticResource BrushTextSecondary}"
@@ -50,7 +50,7 @@
                             </StackPanel>
                         </Button>
                         <!-- Pole: four long bars sticking from each edge toward the center -->
-                        <Button x:Name="BtnShapePole" Style="{StaticResource ShapeButton}" Margin="0,0,12,0"
+                        <Button x:Name="BtnShapePole" Style="{StaticResource ShapeButton}" Margin="0,0,8,8"
                                 Click="Shape_Click">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="1.5" Fill="{StaticResource BrushTextSecondary}"
@@ -68,7 +68,7 @@
                             </StackPanel>
                         </Button>
                         <!-- Flag: four inward-pointing triangles -->
-                        <Button x:Name="BtnShapeFlag" Style="{StaticResource ShapeButton}" Margin="0,0,12,0"
+                        <Button x:Name="BtnShapeFlag" Style="{StaticResource ShapeButton}" Margin="0,0,8,8"
                                 Click="Shape_Click">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="1.5" Fill="{StaticResource BrushTextSecondary}"
@@ -82,7 +82,7 @@
                             </StackPanel>
                         </Button>
                         <!-- Dome: four semicircular half-discs bulging inward -->
-                        <Button x:Name="BtnShapeDome" Style="{StaticResource ShapeButton}" Margin="0,0,12,0"
+                        <Button x:Name="BtnShapeDome" Style="{StaticResource ShapeButton}" Margin="0,0,8,8"
                                 Click="Shape_Click">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="1.5" Fill="{StaticResource BrushTextSecondary}"
@@ -96,7 +96,7 @@
                             </StackPanel>
                         </Button>
                         <!-- Box: four discrete centered rectangles -->
-                        <Button x:Name="BtnShapeBox" Style="{StaticResource ShapeButton}" Margin="0,0,12,0"
+                        <Button x:Name="BtnShapeBox" Style="{StaticResource ShapeButton}" Margin="0,0,8,8"
                                 Click="Shape_Click" Tag="">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="1.5" Fill="{StaticResource BrushTextSecondary}"
@@ -110,7 +110,7 @@
                             </StackPanel>
                         </Button>
                         <!-- Motion dots: side-zone dots driven by mouse/keyboard -->
-                        <Button x:Name="BtnShapeMotion" Style="{StaticResource ShapeButton}"
+                        <Button x:Name="BtnShapeMotion" Style="{StaticResource ShapeButton}" Margin="0,0,8,8"
                                 Click="Shape_Click">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Fill="{StaticResource BrushTextSecondary}"
@@ -126,7 +126,70 @@
                                            HorizontalAlignment="Center" Margin="0,6,0,0" />
                             </StackPanel>
                         </Button>
-</StackPanel>
+                        <Button x:Name="BtnShapeAdaptive" Style="{StaticResource ShapeButton}" Margin="0,0,8,8"
+                                AutomationProperties.Name="{DynamicResource Shape_Adaptive}" Click="Shape_Click">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Rectangle Width="36" Height="26" RadiusX="5" RadiusY="5"
+                                           Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="1.5" Opacity="0.65">
+                                    <Rectangle.Fill>
+                                        <RadialGradientBrush RadiusX="0.65" RadiusY="0.65">
+                                            <GradientStop Color="#00606060" Offset="0.38" />
+                                            <GradientStop Color="#FF606060" Offset="1" />
+                                        </RadialGradientBrush>
+                                    </Rectangle.Fill>
+                                </Rectangle>
+                                <TextBlock Text="{DynamicResource Shape_Adaptive}" FontSize="11"
+                                           Foreground="{StaticResource BrushTextSecondary}"
+                                           HorizontalAlignment="Center" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="PanelAdaptiveSettings" Style="{StaticResource SettingsCard}" Visibility="Collapsed">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock Text="{DynamicResource Adaptive_Title}" Style="{StaticResource CardTitle}" Margin="0,0,12,0" />
+                        <TextBlock x:Name="AdaptiveStatusLabel" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource BrushBgAccent}" TextWrapping="Wrap"
+                                   TextAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock Text="{DynamicResource Adaptive_Desc}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{StaticResource BrushTextSecondary}" Margin="0,0,0,8" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="56" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="34" />
+                            <RowDefinition Height="34" />
+                            <RowDefinition Height="34" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{DynamicResource Adaptive_MaxOpacity}" Style="{StaticResource FieldLabel}" />
+                        <Slider Grid.Column="1" Minimum="5" Maximum="35" TickFrequency="1" IsSnapToTickEnabled="True"
+                                AutomationProperties.Name="{DynamicResource Adaptive_MaxOpacity}"
+                                Value="{Binding AdaptiveMaxOpacity, Mode=TwoWay}" />
+                        <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Text="{Binding AdaptiveMaxOpacity, StringFormat={}{0}%}" />
+                        <TextBlock Grid.Row="1" Text="{DynamicResource Adaptive_EdgeWidth}" Style="{StaticResource FieldLabel}" />
+                        <Slider Grid.Row="1" Grid.Column="1" Minimum="5" Maximum="25" TickFrequency="1" IsSnapToTickEnabled="True"
+                                AutomationProperties.Name="{DynamicResource Adaptive_EdgeWidth}"
+                                Value="{Binding AdaptiveEdgeWidth, Mode=TwoWay}" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Text="{Binding AdaptiveEdgeWidth, StringFormat={}{0}%}" />
+                        <TextBlock Grid.Row="2" Text="{DynamicResource Adaptive_Sensitivity}" Style="{StaticResource FieldLabel}" />
+                        <Slider Grid.Row="2" Grid.Column="1" Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True"
+                                SmallChange="0.1" LargeChange="0.2" AutomationProperties.Name="{DynamicResource Adaptive_Sensitivity}"
+                                Value="{Binding AdaptiveSensitivity, Mode=TwoWay}" />
+                        <TextBlock Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Text="{Binding AdaptiveSensitivity, StringFormat={}{0:0.0}×}" />
+                    </Grid>
+                    <CheckBox Content="{DynamicResource Adaptive_EdgeDots}" IsChecked="{Binding AdaptiveEdgeDots, Mode=TwoWay}"
+                              Margin="0,8,0,8" />
+                    <TextBlock Text="{DynamicResource Adaptive_CaptureHint}" Style="{StaticResource SubHint}" />
                 </StackPanel>
             </Border>
 
@@ -295,7 +358,7 @@
             </Border>
 
             <!-- ═══════ Size & Ratio ═══════ -->
-            <Border Style="{StaticResource SettingsCard}">
+            <Border x:Name="PanelSizeSettings" Style="{StaticResource SettingsCard}">
                 <StackPanel>
                     <TextBlock Text="{DynamicResource Overlay_SizeCard}" Style="{StaticResource CardTitle}" />
 
@@ -334,7 +397,7 @@
             </Border>
 
             <!-- ═══════ Display & Split ═══════ -->
-            <Border Style="{StaticResource SettingsCard}">
+            <Border x:Name="PanelDisplaySettings" Style="{StaticResource SettingsCard}">
                 <StackPanel>
                     <TextBlock Text="{DynamicResource Overlay_DisplayCard}" Style="{StaticResource CardTitle}" />
 
@@ -360,7 +423,7 @@
             </Border>
 
             <!-- ═══════ Color & Opacity ═══════ -->
-            <Border Style="{StaticResource SettingsCard}">
+            <Border x:Name="PanelColorSettings" Style="{StaticResource SettingsCard}">
                 <StackPanel>
                     <TextBlock Text="{DynamicResource Overlay_ColorCard}" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="{DynamicResource Color_CustomHint}"

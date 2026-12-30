@@ -10,6 +10,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MotionStabilizer.Models;
 using MotionStabilizer.Services;
+using MotionStabilizer.Adaptive;
 
 namespace MotionStabilizer.Overlay;
 
@@ -52,6 +53,7 @@ public partial class OverlayWindow : Window
     private HwndSource? _windowSource;
     private bool _isWpfSurfaceCompact;
     private readonly DirectCompositionMotionRenderer _nativeMotionRenderer = new();
+    private readonly AdaptiveController _adaptive = new();
     private IntPtr _hwnd;
     private DispatcherTimer? _topmostTimer;
     private bool _isClosed;
@@ -121,7 +123,8 @@ public partial class OverlayWindow : Window
             // low frequency and re-render only when it actually switched, moved,
             // or was resized — one Render() refreshes both the motion zones and
             // the edge shapes. Zero cost outside Window mode.
-            if (_overlayConfig.Mode == DisplayMode.Window && _overlayConfig.IsVisible)
+            if (_overlayConfig.Mode == DisplayMode.Window && _overlayConfig.IsVisible &&
+                _overlayConfig.Shape != OverlayShape.Adaptive)
             {
                 var fw = Win32Interop.GetForegroundWindowRect();
                 if (!ForegroundRectEquals(fw, _lastForegroundRect))
@@ -143,6 +146,7 @@ public partial class OverlayWindow : Window
         _osdTimer?.Stop();
         SystemEvents.DisplaySettingsChanged -= OnSystemDisplaySettingsChanged;
         _nativeMotionRenderer.Dispose();
+        _adaptive.Dispose();
         _windowSource?.RemoveHook(WindowMessageHook);
         _windowSource = null;
         _clockTimer?.Stop();
@@ -192,6 +196,8 @@ public partial class OverlayWindow : Window
 
         OverlayCanvas.Children.Clear();
         _clockText = null;
+        bool adaptive = _overlayConfig.Shape == OverlayShape.Adaptive;
+        _adaptive.Configure(_overlayConfig, App.AppConfig.TargetMonitor);
 
         int physicalWidth = Win32Interop.GetScreenWidth();
         int physicalHeight = Win32Interop.GetScreenHeight();
@@ -239,8 +245,8 @@ public partial class OverlayWindow : Window
         // Render() call the hotkey triggered — fade-out completion restores it.
         SetWpfSurfaceCompact(ShouldCompactSurface(
             overlayVisible: _overlayConfig.IsVisible,
-            isMotionDots: _overlayConfig.Shape == OverlayShape.MotionDots,
-            nativeMotionActive: nativeMotionActive,
+            isMotionDots: adaptive || wantsNativeMotion,
+            nativeMotionActive: adaptive || nativeMotionActive,
             crosshairVisible: _crosshairConfig.IsVisible,
             clockVisible: _clockConfig.IsVisible,
             osdVisible: _osdVisible));
@@ -249,7 +255,7 @@ public partial class OverlayWindow : Window
         double sh = this.Height > 0 ? this.Height : Win32Interop.GetScreenHeight() / Win32Interop.GetDpiScaleForWindow(_hwnd);
 
         // Render edge overlay (non-MotionDots shapes) — per monitor
-        if (_overlayConfig.IsVisible && _overlayConfig.Shape != OverlayShape.MotionDots)
+        if (_overlayConfig.IsVisible && !adaptive && !wantsNativeMotion)
         {
             int vsX = Win32Interop.GetVirtualScreenX();
             int vsY = Win32Interop.GetVirtualScreenY();
@@ -621,6 +627,7 @@ public partial class OverlayWindow : Window
     public void OnScreenResolutionChanged()
     {
         if (_isClosed) return;
+        _adaptive.Dispose();
         UpdateScreenBounds();
         ClampClockIntoView();
         ClampCrosshairIntoView();
@@ -780,8 +787,8 @@ public partial class OverlayWindow : Window
     private bool ComputeCompactState() =>
         ShouldCompactSurface(
             overlayVisible: _overlayConfig.IsVisible,
-            isMotionDots: _overlayConfig.Shape == OverlayShape.MotionDots,
-            nativeMotionActive: _nativeMotionRenderer.IsReady,
+            isMotionDots: _overlayConfig.Shape is OverlayShape.MotionDots or OverlayShape.Adaptive,
+            nativeMotionActive: _overlayConfig.Shape == OverlayShape.Adaptive || _nativeMotionRenderer.IsReady,
             crosshairVisible: _crosshairConfig.IsVisible,
             clockVisible: _clockConfig.IsVisible,
             osdVisible: false); // called at fade-out completion — the OSD is gone

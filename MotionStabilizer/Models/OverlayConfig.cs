@@ -66,6 +66,20 @@ public class OverlayConfig : ObservableObject
     private OffsetLevel _dotMatrixSpacingLevel = OffsetLevel.Plus3;
     private double _dotMatrixOutlineWidth = 1.0;
 
+    private int _adaptiveMaxOpacity = 20;
+    private int _adaptiveEdgeWidth = 10;
+    private double _adaptiveSensitivity = 1.0;
+    private bool _adaptiveEdgeDots;
+
+    public int AdaptiveMaxOpacity { get => _adaptiveMaxOpacity; set => SetProperty(ref _adaptiveMaxOpacity, Math.Clamp(value, 5, 35)); }
+    public int AdaptiveEdgeWidth { get => _adaptiveEdgeWidth; set => SetProperty(ref _adaptiveEdgeWidth, Math.Clamp(value, 5, 25)); }
+    public double AdaptiveSensitivity
+    {
+        get => _adaptiveSensitivity;
+        set => SetProperty(ref _adaptiveSensitivity, double.IsFinite(value) ? Math.Clamp(value, 0.5, 2.0) : 1.0);
+    }
+    public bool AdaptiveEdgeDots { get => _adaptiveEdgeDots; set => SetProperty(ref _adaptiveEdgeDots, value); }
+
     public bool IsVisible { get => _isVisible; set => SetProperty(ref _isVisible, value); }
     public OverlayShape Shape { get => _shape; set => SetProperty(ref _shape, value); }
     public AspectRatio AspectRatio { get => _aspectRatio; set => SetProperty(ref _aspectRatio, value); }

@@ -114,6 +114,7 @@ public class OsdTextBuilderTests
     [InlineData(OverlayShape.Dome, "Shape_Dome")]
     [InlineData(OverlayShape.Flag, "Shape_Flag")]
     [InlineData(OverlayShape.MotionDots, "Shape_MotionDots")]
+    [InlineData(OverlayShape.Adaptive, "Shape_Adaptive")]
     public void CycleOverlayShape_MapsAllShapes(OverlayShape shape, string expected)
     {
         Assert.Equal($"Shape: {expected}", Build(HotkeyNames.CycleOverlayShape, o => o.Shape = shape));

@@ -21,7 +21,8 @@ public enum OverlayShape
     MotionDots,
     // Appended in v2.10.0 — see the serialization warning above: new members
     // may only be added at the END of the list, never inserted or reordered.
-    DotMatrix
+    DotMatrix,
+    Adaptive
 }
 
 /// <summary>
