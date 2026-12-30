@@ -1,3 +1,8 @@
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+
 namespace MotionStabilizer.Adaptive;
 
 internal sealed class MotionEstimator
@@ -5,6 +10,7 @@ internal sealed class MotionEstimator
     public const int Width = 160, Height = 90;
     private const int Columns = 7, Rows = 5, BlockCount = Columns * Rows;
     private const int SearchX = 16, SearchY = 9;
+    private static readonly (int X, int Y, int Offset, int Penalty)[] Candidates = BuildCandidates();
     private const int Samples = 16;
     private const double DeadZone = 21, FullSpeed = 125;
     private readonly byte[] _previous = new byte[Width * Height];
@@ -29,12 +35,17 @@ internal sealed class MotionEstimator
             return 0;
         }
 
+        if (_hasFrame && luma.SequenceEqual(_previous))
+        {
+            _hasVelocity = _largeChange = false;
+            return 0;
+        }
+
         double strength = 0;
-        if (_hasFrame && seconds is >= 0.005 and <= 0.25 && !luma.SequenceEqual(_previous))
+        if (_hasFrame && seconds is >= 0.005 and <= 0.25)
             strength = Estimate(luma, seconds);
         else
             _hasVelocity = _largeChange = false;
-
         luma.CopyTo(_previous);
         _hasFrame = true;
         return strength;
@@ -110,26 +121,58 @@ internal sealed class MotionEstimator
         return Math.Min(1, level + Math.Min(level, 0.18 * boost));
     }
 
-    private (int X, int Y) Match(ReadOnlySpan<byte> current, int start, int distance)
+    private static (int, int, int, int)[] BuildCandidates()
     {
-        int best = distance * 2 / 3;
-        int mx = 0, my = 0;
+        var offsets = new (int, int, int, int)[(2 * SearchX + 1) * (2 * SearchY + 1) - 1];
+        int k = 0;
         for (int j = 0; j <= 2 * SearchY; j++)
         for (int i = 0; i <= 2 * SearchX; i++)
         {
             int dy = CenterOut(j), dx = CenterOut(i);
-            int offset = start - dy * Width - dx;
-            int penalty = 3 * (Math.Abs(dx) + Math.Abs(dy));
+            if (i != 0 || j != 0)
+                offsets[k++] = (dx, dy, -dy * Width - dx, 3 * (Math.Abs(dx) + Math.Abs(dy)));
+        }
+        return offsets;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector128<byte> ReadBlock(ReadOnlySpan<byte> pixels, int start)
+    {
+        var rows = pixels.Slice(start - 1, 6 * Width + 8);
+        var a = Vector128.Create(BinaryPrimitives.ReadUInt64LittleEndian(rows),
+            BinaryPrimitives.ReadUInt64LittleEndian(rows[(2 * Width)..]));
+        var b = Vector128.Create(BinaryPrimitives.ReadUInt64LittleEndian(rows[(4 * Width)..]),
+            BinaryPrimitives.ReadUInt64LittleEndian(rows[(6 * Width)..]));
+        return Sse2.PackUnsignedSaturate(Sse2.ShiftRightLogical(a.AsUInt16(), 8).AsInt16(),
+            Sse2.ShiftRightLogical(b.AsUInt16(), 8).AsInt16());
+    }
+
+    private (int X, int Y) Match(ReadOnlySpan<byte> current, int start, int distance)
+    {
+        int best = distance * 2 / 3;
+        int mx = 0, my = 0;
+        var block = Sse2.IsSupported ? ReadBlock(current, start) : default;
+        foreach (var (dx, dy, delta, penalty) in Candidates)
+        {
+            if (penalty >= best) continue;
+            int offset = start + delta;
             int error = penalty;
-            for (int row = 0; row <= 6 * Width; row += 2 * Width)
+            if (Sse2.IsSupported)
             {
-                int a = start + row, b = offset + row;
-                error += Math.Abs(current[a] - _previous[b])
-                       + Math.Abs(current[a + 2] - _previous[b + 2])
-                       + Math.Abs(current[a + 4] - _previous[b + 4])
-                       + Math.Abs(current[a + 6] - _previous[b + 6]);
-                if (error >= best)
-                    break;
+                var sums = Sse2.SumAbsoluteDifferences(block, ReadBlock(_previous, offset)).AsInt32();
+                error += sums.GetElement(0) + sums.GetElement(2);
+            }
+            else
+            {
+                for (int row = 0; row <= 6 * Width; row += 2 * Width)
+                {
+                    int a = start + row, b = offset + row;
+                    error += Math.Abs(current[a] - _previous[b])
+                           + Math.Abs(current[a + 2] - _previous[b + 2])
+                           + Math.Abs(current[a + 4] - _previous[b + 4])
+                           + Math.Abs(current[a + 6] - _previous[b + 6]);
+                    if (error >= best) break;
+                }
             }
             if (error >= best)
                 continue;

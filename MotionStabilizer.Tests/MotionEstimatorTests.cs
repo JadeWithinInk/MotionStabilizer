@@ -52,6 +52,20 @@ public class MotionEstimatorTests
         Assert.InRange(Strength(Frame(-12, 8)), 0.9, 1);
     }
 
+    [Theory]
+    [InlineData(-16, -9)]
+    [InlineData(16, 9)]
+    [InlineData(16, -9)]
+    [InlineData(-16, 9)]
+    public void NoisyTranslationsAtSearchLimitsRetainFullResponse(int dx, int dy)
+    {
+        var moved = Frame(dx, dy);
+        var random = new Random(90);
+        for (int i = 0; i < moved.Length; i++)
+            moved[i] = (byte)Math.Clamp(moved[i] + random.Next(-7, 8), 0, 255);
+        Assert.Equal(1, Strength(moved));
+    }
+
     [Fact]
     public void ReversalIncreasesResponseAndStoppingClearsIt()
     {
